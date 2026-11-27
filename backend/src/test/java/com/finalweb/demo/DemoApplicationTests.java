@@ -6,8 +6,11 @@ import com.finalweb.demo.exception.ApiException;
 import com.finalweb.demo.integration.nominatim.Geocoder;
 import com.finalweb.demo.security.GoogleSignIn;
 import com.jayway.jsonpath.JsonPath;
+import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.time.*;
 import java.util.concurrent.*;
@@ -157,17 +160,34 @@ class DemoApplicationTests {
     }
 
     @Test
-    void placeholderPhotoCanBePublishedAndDistanceUpdatesOnTheSameSocket() throws Exception {
+    void placeholderPhotoCanBePublishedAndSocketUpdatesDistanceAndSavedLocation() throws Exception {
         MockHttpSession owner = register("live-distance", "OWNER");
+        String photo = "  test photo " + "x".repeat(2100);
+        String input = listing("Live distance cabin", "Distance");
         int listingId = id(send(post("/api/owner/properties"), owner,
-                listing("Live distance cabin", "Distance").replace("https://example.test/cabin.jpg", "test photo"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.photos[0]").value("test photo")));
+                input.replace("https://example.test/cabin.jpg", photo))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.photos[0]").value(photo)));
+        send(patch("/api/owner/properties/" + listingId), owner,
+                input.replace("[\"https://example.test/cabin.jpg\"]", "[]"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.photos").isEmpty());
 
         BlockingQueue<String> responses = new LinkedBlockingQueue<>();
         URI endpoint = URI.create("ws://localhost:" + port + "/api/listing-distance");
-        try (HttpClient client = HttpClient.newHttpClient()) {
+        URI origin = URI.create("http://localhost:" + port);
+        try (HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            var csrfRequest = HttpRequest.newBuilder(origin.resolve("/api/auth/csrf")).build();
+            var csrf = client.send(csrfRequest, HttpResponse.BodyHandlers.ofString());
+            assertThat(csrf.statusCode()).isEqualTo(200);
+            var loginRequest = HttpRequest.newBuilder(origin.resolve("/api/auth/login"))
+                    .header("Content-Type", "application/json")
+                    .header(JsonPath.read(csrf.body(), "$.header"), JsonPath.read(csrf.body(), "$.token"))
+                    .POST(HttpRequest.BodyPublishers.ofString("""
+                            {"email":"live-distance@example.test","password":"stayfield-test"}
+                            """)).build();
+            assertThat(client.send(loginRequest, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+
             WebSocket socket = client.newWebSocketBuilder()
-                    .header("Origin", "http://localhost:" + port)
+                    .header("Origin", origin.toString())
                     .buildAsync(endpoint, new WebSocket.Listener() {
                         private final StringBuilder response = new StringBuilder();
 
@@ -187,9 +207,14 @@ class DemoApplicationTests {
                 socket.sendText(position.formatted(listingId, 1), true).get(5, TimeUnit.SECONDS);
                 assertThat(JsonPath.<Double>read(responses.poll(5, TimeUnit.SECONDS), "$.distanceKm"))
                         .isCloseTo(111.2, org.assertj.core.data.Offset.offset(0.1));
+                api.perform(get("/api/me").session(owner)).andExpect(status().isOk())
+                        .andExpect(jsonPath("$.location.latitude").value(0.0))
+                        .andExpect(jsonPath("$.location.longitude").value(1.0));
 
                 socket.sendText(position.formatted(listingId, 0), true).get(5, TimeUnit.SECONDS);
                 assertThat(JsonPath.<Double>read(responses.poll(5, TimeUnit.SECONDS), "$.distanceKm")).isZero();
+                api.perform(get("/api/me").session(owner)).andExpect(status().isOk())
+                        .andExpect(jsonPath("$.location.longitude").value(0.0));
             } finally {
                 socket.abort();
             }

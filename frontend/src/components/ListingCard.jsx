@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { addressLine, money } from './format'
+import ListingPhoto from './ListingPhoto'
 
 export function Rating({ listing }) {
   return listing.reviewCount
@@ -13,7 +14,7 @@ export default function ListingCard({ listing, children }) {
   return <article className="listing-card">
     <Link to={`/properties/${listing.id}`} className="card-link">
       <div className="card-image">
-        <img src={listing.photos[0]} loading="lazy" referrerPolicy="no-referrer" alt="" />
+        <ListingPhoto key={listing.photos[0]} value={listing.photos[0]} loading="lazy" alt="" />
       </div>
       <div className="card-body">
         <div className="row spread"><h3>{listing.title}</h3><Rating listing={listing} /></div>

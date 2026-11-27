@@ -32,7 +32,7 @@ function Reviews({ id, listing }) {
 
 export default function ListingPage() {
   const { id } = useParams()
-  const { profile } = useAuth()
+  const { profile, loading } = useAuth()
   const result = useResource(`/properties/${id}`, {}, profile?.id)
   return <article className="listing-details">
     <Link to="/" className="back-link">All stays</Link>
@@ -40,7 +40,7 @@ export default function ListingPage() {
       <header className="detail-heading">
         <h1>{listing.title}</h1>
         <div className="row wrap"><Rating listing={listing} /><p>{addressLine(listing.address)}</p>
-          <ListingDistance key={listing.id} listingId={listing.id} />
+          {!loading && <ListingDistance key={`${listing.id}:${profile?.id ?? 'guest'}`} listingId={listing.id} />}
         </div>
       </header>
       <PhotoGallery key={listing.id} listing={listing} />

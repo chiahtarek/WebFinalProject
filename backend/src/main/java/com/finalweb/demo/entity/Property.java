@@ -1,5 +1,6 @@
 package com.finalweb.demo.entity;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,7 +27,7 @@ public class Property {
     @ElementCollection
     @CollectionTable(name = "property_images", joinColumns = @JoinColumn(name = "property_id"))
     @OrderColumn(name = "display_order")
-    @Column(name = "photo_url")
+    @Column(name = "photo_url", nullable = false, columnDefinition = "LONGTEXT")
     private List<String> photos = new ArrayList<>();
     private Instant createdAt = Instant.now();
     private Instant updatedAt = createdAt;

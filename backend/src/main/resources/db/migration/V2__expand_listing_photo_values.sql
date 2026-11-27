@@ -1,0 +1,1 @@
+ALTER TABLE property_images MODIFY COLUMN photo_url LONGTEXT NOT NULL;

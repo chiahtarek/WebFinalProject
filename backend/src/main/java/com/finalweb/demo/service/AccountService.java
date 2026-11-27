@@ -7,6 +7,7 @@ import com.finalweb.demo.integration.nominatim.Geocoder;
 import com.finalweb.demo.mapper.RentalMapper;
 import com.finalweb.demo.repository.*;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -81,6 +82,14 @@ public class AccountService {
         Coordinates point = pointFor(input, label, user);
         user.setLocation(label, point);
         return RentalMapper.profile(users.save(user));
+    }
+
+    @Transactional
+    public Accounts.Location saveBrowserLocation(Long id, Coordinates coordinates) {
+        if (users.updateBrowserLocation(id, coordinates, Instant.now()) == 0) {
+            throw ApiException.missing("Account not found.");
+        }
+        return new Accounts.Location("Current location", coordinates.latitude(), coordinates.longitude());
     }
 
     @Transactional

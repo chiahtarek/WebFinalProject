@@ -20,7 +20,7 @@ export default function ListingForm({ listing, onSave, onClose }) {
     action.run(() => onSave({
       title: data.title, description: data.description, nightlyPrice: data.nightlyPrice,
       maxGuests: Number(data.maxGuests), timeZone: data.timeZone, address,
-      photos: data.photos.split('\n').map(line => line.trim()).filter(Boolean),
+      photos: data.photos === '' ? [] : data.photos.split('\n'),
     }))
   }}>
     <h2>{listing ? 'Edit listing' : 'Publish a listing'}</h2>
@@ -42,7 +42,7 @@ export default function ListingForm({ listing, onSave, onClose }) {
           defaultValue={listing?.address[key] ?? ''} />
       </Field>)}</div>
     </fieldset>
-    <Field label="Photos (one value per line)"><textarea name="photos" rows={4}
+    <Field label="Photo URLs (optional, one value per line)"><textarea name="photos" rows={4}
       defaultValue={listing?.photos.join('\n') ?? ''} /></Field>
     <ErrorMessage message={action.error} />
     <div className="row wrap">

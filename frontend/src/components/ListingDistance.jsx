@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
-const refreshInterval = 30_000
+const refreshInterval = 15_000
 
 export default function ListingDistance({ listingId }) {
+  const { profile, setProfile } = useAuth()
+  const viewerId = profile?.id
   const [label, setLabel] = useState('Finding your location…')
 
   useEffect(() => {
@@ -35,7 +38,10 @@ export default function ListingDistance({ listingId }) {
         }
         connection.onmessage = event => {
           if (stopped) return
-          const { distanceKm, error } = JSON.parse(event.data)
+          const { distanceKm, savedLocation, error } = JSON.parse(event.data)
+          if (savedLocation && viewerId != null) {
+            setProfile(current => current?.id === viewerId ? { ...current, location: savedLocation } : current)
+          }
           setLabel(error ?? (distanceKm == null
             ? 'Distance unavailable for this listing.'
             : `${distanceKm.toFixed(1)} km away (straight-line distance)`))
@@ -58,7 +64,7 @@ export default function ListingDistance({ listingId }) {
       window.clearInterval(timer)
       socket?.close()
     }
-  }, [listingId])
+  }, [listingId, viewerId, setProfile])
 
   return <p className="muted" role="status">{navigator.geolocation ? label : 'Browser location is unavailable.'}</p>
 }

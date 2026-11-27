@@ -19,7 +19,11 @@ public final class Listings {
                        @Min(1) @Max(100) int maxGuests,
                        @NotBlank @Size(max = 100) String timeZone,
                        @NotNull @Valid Address address,
-                       @Size(min = 1, max = 12) List<@NotBlank @Size(max = 2048) String> photos) {}
+                       @Size(max = 12) List<@NotNull String> photos) {
+        public Edit {
+            if (photos == null) photos = List.of();
+        }
+    }
     public record Search(@Size(max = 100) String city, @Size(max = 100) String neighborhood,
                          @PositiveOrZero BigDecimal minPrice, @PositiveOrZero BigDecimal maxPrice,
                          @Min(1) @Max(100) Integer guests, @DateTimeFormat(iso = DATE) LocalDate checkIn,
